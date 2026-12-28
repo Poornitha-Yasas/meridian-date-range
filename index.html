@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Meridian — a fixed-dimension machined-glass date-range and booking console with elastic selection physics.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07090d">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('meridian-theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.setAttribute('content', theme);
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', theme === 'light' ? '#f3efe7' : '#07090d');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <title>Meridian — Date Range Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stage-backdrop" aria-hidden="true">
+    <div class="stage-keylight"></div>
+    <div class="stage-plane"></div>
+    <svg class="stage-grain" width="100%" height="100%">
+      <filter id="meridian-grain-filter">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#meridian-grain-filter)" opacity="0.042" />
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12h16" />
+          <path d="M12 4v16" />
+          <circle cx="12" cy="12" r="7.5" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+        </svg>
+        <h1 class="brand-title" translate="no">Meridian</h1>
+      </div>
+
+      <button
+        id="theme-toggle"
+        type="button"
+        class="theme-pill"
+        aria-label="Switch to light theme"
+      >
+        <svg class="theme-icon icon-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="3.4" />
+          <path d="M10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.2 1.2M14.1 14.1l1.2 1.2M15.3 4.7l-1.2 1.2M5.9 14.1l-1.2 1.2" />
+        </svg>
+        <svg class="theme-icon icon-moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15.6 12.6A6.4 6.4 0 0 1 7.4 4.4a6.7 6.7 0 1 0 8.2 8.2Z" />
+        </svg>
+        <span class="theme-label" id="theme-label">Light</span>
+      </button>
+    </header>
+
+    <main class="stage">
+      <section class="meridian-console" id="meridian-console" aria-label="Meridian date range booking console">
+        <div class="optical-scan" aria-hidden="true"></div>
+
+        <!-- Left Chamber: Interactive 6x7 Calendar -->
+        <div class="calendar-chamber" id="calendar-chamber">
+          <div class="calendar-header">
+            <h2 class="month-heading" id="month-heading" aria-live="polite">&nbsp;</h2>
+            <div class="month-nav" role="group" aria-label="Month navigation">
+              <button id="btn-today" type="button" class="nav-today-btn">Today</button>
+              <button id="btn-prev-month" type="button" class="nav-icon-btn" aria-label="Previous month">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12.2 4.8L7 10l5.2 5.2" />
+                </svg>
+              </button>
+              <button id="btn-next-month" type="button" class="nav-icon-btn" aria-label="Next month">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7.8 4.8L13 10l-5.2 5.2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="preset-bar" role="group" aria-label="Quick stay presets">
+            <div class="preset-pills">
+              <button type="button" class="preset-pill" data-preset="weekend" aria-pressed="false">Weekend</button>
+              <button type="button" class="preset-pill" data-preset="5" aria-pressed="false">5&nbsp;Nights</button>
+              <button type="button" class="preset-pill" data-preset="14" aria-pressed="false">14&nbsp;Nights</button>
+            </div>
+            <button id="btn-clear" type="button" class="clear-btn" disabled>Clear</button>
+          </div>
+
+          <div class="weekday-row" id="weekday-row" aria-hidden="true"></div>
+
+          <div class="calendar-grid-wrap" id="calendar-grid-wrap">
+            <svg class="ribbon-layer" id="ribbon-layer" aria-hidden="true" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="ribbon-fill-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--ribbon-grad-start)" />
+                  <stop offset="50%" stop-color="var(--ribbon-grad-mid)" />
+                  <stop offset="100%" stop-color="var(--ribbon-grad-end)" />
+                </linearGradient>
+                <linearGradient id="cap-sheen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--cap-sheen-top)" />
+                  <stop offset="100%" stop-color="var(--cap-sheen-bottom)" />
+                </linearGradient>
+                <filter id="cap-glow-filter" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
+                </filter>
+              </defs>
+              <g id="ribbon-segments"></g>
+              <g id="ribbon-caps"></g>
+            </svg>
+
+            <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="month-heading"></div>
+          </div>
+
+          <div class="calendar-status-row" id="calendar-status" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-message" id="status-message">Select check-in date</span>
+          </div>
+          <div class="visually-hidden" id="calendar-alert" role="alert" aria-live="assertive" aria-atomic="true"></div>
+        </div>
+
+        <!-- Right Chamber: Recessed Itinerary Telemetry -->
+        <aside class="telemetry-chamber" aria-label="Stay summary and pricing">
+          <div class="telemetry-top">
+            <div class="telemetry-header">
+              <h2 class="telemetry-title">Stay Summary</h2>
+              <button type="button" class="status-chip" id="status-chip" translate="no" aria-live="polite" disabled><span class="status-chip-text" id="status-chip-text">Idle</span></button>
+            </div>
+
+            <div class="date-lockups">
+              <div class="date-lockup" id="lockup-in">
+                <span class="lockup-label">Check-In</span>
+                <div class="roll-frame">
+                  <span class="roll-value mono-num" id="checkin-date">—</span>
+                </div>
+                <span class="roll-sub" id="checkin-sub">Not set</span>
+              </div>
+
+              <div class="date-lockup" id="lockup-out">
+                <span class="lockup-label">Check-Out</span>
+                <div class="roll-frame">
+                  <span class="roll-value mono-num" id="checkout-date">—</span>
+                </div>
+                <span class="roll-sub" id="checkout-sub">Not set</span>
+              </div>
+            </div>
+
+            <div class="nights-bar">
+              <span class="nights-label">Duration</span>
+              <span class="nights-value mono-num" id="nights-display">—</span>
+            </div>
+
+            <div class="guest-row">
+              <span class="guest-label" id="guest-label">Guests</span>
+              <div class="guest-stepper" role="group" aria-labelledby="guest-label">
+                <button id="btn-guest-dec" type="button" class="stepper-btn" aria-label="Decrease guests">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M3.5 8h9" />
+                  </svg>
+                </button>
+                <span id="guest-count" class="guest-count mono-num" aria-live="polite">2</span>
+                <button id="btn-guest-inc" type="button" class="stepper-btn" aria-label="Increase guests">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M8 3.5v9M3.5 8h9" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="telemetry-bottom">
+            <div class="rate-ledger">
+              <div class="ledger-row">
+                <span class="ledger-label" id="rate-label">Nightly Rate</span>
+                <span class="ledger-val mono-num" id="rate-subtotal">—</span>
+              </div>
+              <div class="ledger-row">
+                <span class="ledger-label">Studio Service</span>
+                <span class="ledger-val mono-num" id="rate-service">—</span>
+              </div>
+              <div class="ledger-divider" aria-hidden="true"></div>
+              <div class="ledger-row ledger-total">
+                <span class="ledger-total-label">Total</span>
+                <span class="ledger-total-val mono-num" id="rate-total">—</span>
+              </div>
+            </div>
+
+            <div class="cta-slot" id="cta-slot">
+              <button id="btn-lock" type="button" class="lock-cta" aria-disabled="true">
+                <span class="cta-icon-wrap" aria-hidden="true">
+                  <svg class="cta-icon cta-lock-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="9" width="12" height="8" rx="2" />
+                    <path d="M6.8 9V6.6a3.2 3.2 0 1 1 6.4 0V9" />
+                  </svg>
+                  <svg class="cta-icon cta-spinner-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="10" cy="10" r="6.5" stroke-opacity="0.28" />
+                    <path d="M10 3.5a6.5 6.5 0 0 1 6.5 6.5" />
+                  </svg>
+                  <svg class="cta-icon cta-check-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="check-path" d="M4.5 10.4l3.7 3.7 7.3-7.8" />
+                  </svg>
+                </span>
+                <span class="cta-label" id="cta-label">Lock Dates</span>
+              </button>
+              <button id="btn-modify" type="button" class="modify-btn" hidden>Modify</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
